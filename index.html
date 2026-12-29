@@ -1,0 +1,2311 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090a0e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Aura Hi-Fi" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png" />
+  <title>Aura Hi-Fi — Trình nghe nhạc chất lượng cao</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --bg-base: #090a0e;
+      --bg-panel: rgba(18, 20, 27, 0.78);
+      --bg-elevated: rgba(28, 31, 42, 0.85);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --accent: #f5b74c;
+      --accent-soft: rgba(245, 183, 76, 0.16);
+      --hires: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-base);
+      color: #f3f4f6;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Ambient blurred background */
+    #ambient-bg {
+      position: fixed;
+      inset: -40px;
+      background-size: cover;
+      background-position: center;
+      filter: blur(72px) saturate(1.25) brightness(0.32);
+      opacity: 0.7;
+      transition: background-image 0.8s ease, opacity 0.5s ease;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    #ambient-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 30% 20%, rgba(245, 183, 76, 0.07), transparent 48%),
+                  linear-gradient(180deg, rgba(9, 10, 14, 0.55) 0%, rgba(9, 10, 14, 0.92) 70%, #090a0e 100%);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .glass-panel {
+      background: var(--bg-panel);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .glass-elevated {
+      background: var(--bg-elevated);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    /* Custom scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    /* Custom Range Sliders */
+    input[type="range"].hifi-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      height: 5px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].hifi-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(245, 183, 76, 0.65);
+      border: 2px solid #0f1117;
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"].hifi-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+
+    input[type="range"].hifi-slider::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(245, 183, 76, 0.65);
+      border: 2px solid #0f1117;
+      cursor: pointer;
+    }
+
+    /* Vertical EQ sliders */
+    .eq-slider-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .eq-track-container {
+      height: 150px;
+      width: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    input[type="range"].eq-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 142px;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      transform: rotate(-90deg);
+      transform-origin: center;
+      cursor: pointer;
+      outline: none;
+    }
+
+    input[type="range"].eq-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #0b0d12;
+      box-shadow: 0 0 10px rgba(245, 183, 76, 0.55);
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"].eq-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.16);
+    }
+
+    input[type="range"].eq-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #0b0d12;
+      box-shadow: 0 0 10px rgba(245, 183, 76, 0.55);
+      cursor: pointer;
+    }
+
+    /* Vinyl spin animation */
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .vinyl-spin {
+      animation: spinSlow 24s linear infinite;
+    }
+
+    .vinyl-paused {
+      animation-play-state: paused;
+    }
+
+    /* Active equalizer bars in playlist */
+    @keyframes eqBounce {
+      0%, 100% { height: 22%; }
+      50% { height: 100%; }
+    }
+
+    .mini-bar {
+      width: 3px;
+      background: var(--accent);
+      border-radius: 999px;
+      animation: eqBounce 0.9s ease-in-out infinite;
+    }
+    .mini-bar:nth-child(2) { animation-delay: 0.2s; }
+    .mini-bar:nth-child(3) { animation-delay: 0.4s; }
+    .mini-bar.paused {
+      animation-play-state: paused;
+      height: 28% !important;
+    }
+
+    /* Tab active indicator */
+    .tab-btn {
+      position: relative;
+      transition: all 0.2s ease;
+    }
+    .tab-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: rgba(245, 183, 76, 0.35);
+    }
+
+    /* Toast notification */
+    #toast {
+      position: fixed;
+      bottom: 108px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 60;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Drag-over overlay */
+    #drop-overlay {
+      display: none;
+    }
+    #drop-overlay.active {
+      display: flex;
+    }
+
+    header {
+      padding-top: env(safe-area-inset-top);
+    }
+    footer {
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-400/30 selection:text-amber-200">
+
+  <!-- Ambient Background -->
+  <div id="ambient-bg"></div>
+  <div id="ambient-overlay"></div>
+
+  <!-- Full-screen Drag & Drop Overlay -->
+  <div id="drop-overlay" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md items-center justify-center p-6">
+    <div class="border-2 border-dashed border-amber-400/70 rounded-3xl p-10 text-center max-w-md w-full bg-zinc-950/70">
+      <div class="w-16 h-16 rounded-2xl bg-amber-400/15 text-amber-400 flex items-center justify-center mx-auto mb-4">
+        <i data-lucide="file-audio-2" class="w-8 h-8"></i>
+      </div>
+      <h2 class="text-xl font-bold text-white mb-2">Thả tệp âm thanh vào đây</h2>
+      <p class="text-sm text-zinc-400">Hỗ trợ FLAC, WAV, MP3, M4A, OGG, AAC chất lượng cao — phát trực tiếp qua bộ giải mã Web Audio DSP.</p>
+    </div>
+  </div>
+
+  <!-- Main App Shell -->
+  <div class="relative z-10 min-h-screen flex flex-col pb-28 sm:pb-24">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 glass-panel border-x-0 border-t-0">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <!-- Brand -->
+        <div class="flex items-center gap-3 shrink-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-lg shadow-amber-500/20">
+            <i data-lucide="audio-waveform" class="w-5 h-5 text-zinc-950"></i>
+          </div>
+          <div class="leading-tight">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-base tracking-tight text-white">Aura Hi-Fi</span>
+              <span class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold tracking-wide bg-sky-400/15 text-sky-300 border border-sky-400/30">
+                LOSSLESS
+              </span>
+            </div>
+            <p id="header-sample-rate" class="text-[11px] text-zinc-400">DSP 48 kHz • Stereo</p>
+          </div>
+        </div>
+
+        <!-- Search Bar (hidden on narrow phones, toggled nicely) -->
+        <div class="hidden md:flex flex-1 max-w-md relative">
+          <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="search-input" type="text" placeholder="Tìm bài hát, nghệ sĩ, thể loại..."
+            class="w-full pl-10 pr-4 py-2 rounded-full bg-white/5 border border-white/10 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400/60 focus:bg-white/10 transition" />
+        </div>
+
+        <!-- Header Actions -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-signal-path" title="Xem chuỗi tín hiệu âm thanh"
+            class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-sky-300 transition">
+            <i data-lucide="activity" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Signal Path</span>
+          </button>
+
+          <button id="btn-sleep-timer" title="Hẹn giờ tắt nhạc"
+            class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-zinc-300 transition">
+            <i data-lucide="moon" class="w-3.5 h-3.5"></i>
+            <span id="sleep-timer-label" class="hidden sm:inline">Hẹn giờ</span>
+          </button>
+
+          <button id="btn-install-app" title="Cài đặt ứng dụng"
+            class="hidden items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-emerald-400/20 hover:bg-emerald-400/30 border border-emerald-400/40 text-xs font-semibold text-emerald-300 transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Cài app</span>
+          </button>
+
+          <button id="btn-import"
+            class="flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full bg-amber-400 hover:bg-amber-300 text-zinc-950 text-xs font-semibold transition shadow-md shadow-amber-500/15">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            <span>Tải nhạc</span>
+          </button>
+          <input id="file-input" type="file" accept="audio/*,.flac,.wav,.mp3,.m4a,.ogg,.aac" multiple class="hidden" />
+        </div>
+      </div>
+    </header>
+
+    <!-- Mobile Search -->
+    <div class="md:hidden px-4 pt-3">
+      <div class="relative">
+        <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        <input id="search-input-mobile" type="text" placeholder="Tìm bài hát, nghệ sĩ..."
+          class="w-full pl-10 pr-4 py-2 rounded-full bg-white/5 border border-white/10 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400/60" />
+      </div>
+    </div>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+      <!-- Left / Center Stage -->
+      <section class="lg:col-span-8 flex flex-col gap-4 min-w-0">
+
+        <!-- Stage Navigation Tabs -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <button data-tab="player" class="tab-btn active px-3.5 py-2 rounded-xl border border-transparent text-xs sm:text-sm font-medium text-zinc-300 hover:text-white flex items-center gap-2">
+              <i data-lucide="disc-3" class="w-4 h-4"></i>
+              <span>Đang phát</span>
+            </button>
+            <button data-tab="eq" class="tab-btn px-3.5 py-2 rounded-xl border border-transparent text-xs sm:text-sm font-medium text-zinc-300 hover:text-white flex items-center gap-2">
+              <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+              <span>Bộ chỉnh âm EQ</span>
+            </button>
+            <button data-tab="lyrics" class="tab-btn px-3.5 py-2 rounded-xl border border-transparent text-xs sm:text-sm font-medium text-zinc-300 hover:text-white flex items-center gap-2">
+              <i data-lucide="align-left" class="w-4 h-4"></i>
+              <span>Lời bài hát</span>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span id="eq-active-badge" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-zinc-400">
+              EQ: Phẳng (Flat)
+            </span>
+          </div>
+        </div>
+
+        <!-- Tab 1: Now Playing -->
+        <div id="panel-player" class="glass-panel rounded-3xl p-5 sm:p-7 flex flex-col gap-6">
+          <div class="flex flex-col sm:flex-row items-center sm:items-start gap-6">
+            <!-- Cover Art / Vinyl -->
+            <div class="relative shrink-0 group">
+              <div id="cover-glow" class="absolute -inset-2 rounded-3xl bg-amber-400/20 blur-2xl opacity-50 transition-opacity duration-500"></div>
+              <div class="relative w-48 h-48 sm:w-56 sm:h-56 rounded-2xl overflow-hidden border border-white/15 shadow-2xl bg-zinc-900">
+                <img id="main-cover" src="" alt="Ảnh bìa album" class="w-full h-full object-cover" />
+                <div id="vinyl-badge" class="hidden absolute bottom-2.5 right-2.5 w-9 h-9 rounded-full bg-black/70 border border-white/20 items-center justify-center backdrop-blur-sm">
+                  <div class="w-6 h-6 rounded-full border-2 border-amber-400/80 border-t-transparent animate-spin"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Track Info -->
+            <div class="flex-1 min-w-0 text-center sm:text-left flex flex-col justify-between self-stretch">
+              <div>
+                <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-3">
+                  <span id="main-format-badge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-400/15 text-amber-300 border border-amber-400/30">
+                    <i data-lucide="sparkles" class="w-3 h-3"></i>
+                    Hi-Res 24-bit
+                  </span>
+                  <span id="main-genre-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-white/5 text-zinc-300 border border-white/10">
+                    Lo-Fi Chill
+                  </span>
+                </div>
+
+                <h1 id="main-title" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight truncate">
+                  Mưa Đêm Phố Cổ
+                </h1>
+                <p id="main-artist" class="text-sm sm:text-base text-zinc-300 mt-1">
+                  Aura Studio Ensemble
+                </p>
+                <p id="main-album" class="text-xs text-zinc-500 mt-1">
+                  Album: Đêm Tĩnh Lặng • 2026
+                </p>
+              </div>
+
+              <!-- Quick Stage Actions -->
+              <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 mt-5">
+                <button id="btn-main-play"
+                  class="px-5 py-2.5 rounded-full bg-amber-400 hover:bg-amber-300 text-zinc-950 font-semibold text-sm flex items-center gap-2 transition shadow-lg shadow-amber-500/20">
+                  <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+                  <span>Phát ngay</span>
+                </button>
+                <button id="btn-main-fav"
+                  class="px-4 py-2.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-200 text-sm font-medium flex items-center gap-2 transition">
+                  <i data-lucide="heart" class="w-4 h-4"></i>
+                  <span id="main-fav-label">Yêu thích</span>
+                </button>
+                <button id="btn-speed"
+                  class="px-3.5 py-2.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 text-xs font-semibold transition"
+                  title="Tốc độ phát">
+                  1.0x
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Real-time Visualizer -->
+          <div class="rounded-2xl bg-black/40 border border-white/10 p-4 flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-xs text-zinc-400">
+                <span class="w-2 h-2 rounded-full bg-emerald-400" id="viz-status-dot"></span>
+                <span>Phổ tần số thời gian thực</span>
+              </div>
+              <div class="flex items-center gap-1 bg-white/5 p-1 rounded-lg border border-white/10">
+                <button data-viz="bars" class="viz-mode-btn px-2.5 py-1 rounded-md text-[11px] font-medium bg-amber-400 text-zinc-950 transition">Cột</button>
+                <button data-viz="wave" class="viz-mode-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-zinc-300 hover:text-white transition">Sóng</button>
+                <button data-viz="radial" class="viz-mode-btn px-2.5 py-1 rounded-md text-[11px] font-medium text-zinc-300 hover:text-white transition">Hào quang</button>
+              </div>
+            </div>
+            <div class="relative w-full h-40 sm:h-44 rounded-xl overflow-hidden bg-zinc-950/70">
+              <canvas id="visualizer-canvas" class="w-full h-full block"></canvas>
+            </div>
+          </div>
+
+          <!-- Mini Audio Specs Strip -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="rounded-xl bg-white/[0.03] border border-white/[0.07] p-3">
+              <p class="text-[10px] uppercase tracking-wider text-zinc-500">Định dạng</p>
+              <p id="spec-format" class="text-sm font-semibold text-white mt-0.5 truncate">Hi-Fi Synth</p>
+            </div>
+            <div class="rounded-xl bg-white/[0.03] border border-white/[0.07] p-3">
+              <p class="text-[10px] uppercase tracking-wider text-zinc-500">Tần số lấy mẫu</p>
+              <p id="spec-rate" class="text-sm font-semibold text-sky-300 mt-0.5">48.0 kHz</p>
+            </div>
+            <div class="rounded-xl bg-white/[0.03] border border-white/[0.07] p-3">
+              <p class="text-[10px] uppercase tracking-wider text-zinc-500">Kênh âm thanh</p>
+              <p class="text-sm font-semibold text-white mt-0.5">2.0 Stereo</p>
+            </div>
+            <div class="rounded-xl bg-white/[0.03] border border-white/[0.07] p-3">
+              <p class="text-[10px] uppercase tracking-wider text-zinc-500">Chuẩn xử lý</p>
+              <p class="text-sm font-semibold text-emerald-300 mt-0.5">32-bit Float</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: 10-Band Equalizer & DSP -->
+        <div id="panel-eq" class="hidden glass-panel rounded-3xl p-5 sm:p-7 flex flex-col gap-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-bold text-white">Bộ chỉnh âm 10 băng tần & DSP</h2>
+              <p class="text-xs text-zinc-400 mt-0.5">Tinh chỉnh trực tiếp qua BiquadFilterNode thời gian thực</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btn-eq-toggle" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-400 text-zinc-950 transition">
+                EQ: BẬT
+              </button>
+              <button id="btn-eq-reset" class="px-3 py-1.5 rounded-full text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 transition">
+                Đặt lại
+              </button>
+            </div>
+          </div>
+
+          <!-- Presets -->
+          <div class="flex flex-wrap gap-2" id="eq-presets-container"></div>
+
+          <!-- 10-Band Vertical Sliders -->
+          <div class="overflow-x-auto pb-2">
+            <div id="eq-bands-container" class="grid grid-cols-10 gap-2 min-w-[540px] pt-2 pb-1 px-2 rounded-2xl bg-black/35 border border-white/10"></div>
+          </div>
+
+          <!-- Extra Audiophile DSP Controls -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="rounded-2xl bg-white/[0.03] border border-white/[0.08] p-4 flex flex-col gap-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-medium text-zinc-300">Tăng cường Bass</span>
+                <span id="bass-boost-val" class="font-semibold text-amber-300">0 dB</span>
+              </div>
+              <input id="bass-boost-slider" type="range" min="0" max="12" step="0.5" value="0" class="hifi-slider w-full" />
+              <span class="text-[10px] text-zinc-500">Low-shelf 85 Hz ấm & sâu</span>
+            </div>
+
+            <div class="rounded-2xl bg-white/[0.03] border border-white/[0.08] p-4 flex flex-col gap-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-medium text-zinc-300">Cân bằng Trái / Phải</span>
+                <span id="balance-val" class="font-semibold text-amber-300">Giữa</span>
+              </div>
+              <input id="balance-slider" type="range" min="-1" max="1" step="0.05" value="0" class="hifi-slider w-full" />
+              <span class="text-[10px] text-zinc-500">Stereo Panner chính xác</span>
+            </div>
+
+            <div class="rounded-2xl bg-white/[0.03] border border-white/[0.08] p-4 flex flex-col justify-between gap-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-zinc-300">Giới hạn chống méo (Limiter)</span>
+                <button id="btn-limiter-toggle" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-400/20 text-emerald-300 border border-emerald-400/30 transition">
+                  BẬT
+                </button>
+              </div>
+              <span class="text-[10px] text-zinc-500">Bảo vệ tai nghe & ngăn vỡ tiếng khi nâng EQ cao.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Synchronized Lyrics -->
+        <div id="panel-lyrics" class="hidden glass-panel rounded-3xl p-5 sm:p-7 flex flex-col gap-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-lg font-bold text-white">Lời nhạc đồng bộ</h2>
+              <p id="lyrics-subtitle" class="text-xs text-zinc-400 mt-0.5">Nhấn vào bất kỳ dòng nào để tua đến đoạn đó</p>
+            </div>
+            <i data-lucide="music-2" class="w-5 h-5 text-amber-400/70"></i>
+          </div>
+          <div id="lyrics-container" class="h-80 sm:h-96 overflow-y-auto pr-2 flex flex-col gap-3 scroll-smooth"></div>
+        </div>
+
+      </section>
+
+      <!-- Right Sidebar: Library & Queue -->
+      <aside class="lg:col-span-4 flex flex-col gap-4 min-w-0">
+        <div class="glass-panel rounded-3xl p-4 sm:p-5 flex flex-col h-full min-h-[420px]">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="list-music" class="w-4 h-4 text-amber-400"></i>
+              <span>Danh sách phát</span>
+            </h2>
+            <span id="track-count-label" class="text-xs text-zinc-400">4 bài hát</span>
+          </div>
+
+          <!-- Filter Tabs -->
+          <div class="flex items-center gap-1.5 mb-3 bg-white/5 p-1 rounded-xl border border-white/10">
+            <button data-filter="all" class="filter-btn flex-1 py-1.5 rounded-lg text-xs font-medium bg-amber-400 text-zinc-950 transition">Tất cả</button>
+            <button data-filter="favorites" class="filter-btn flex-1 py-1.5 rounded-lg text-xs font-medium text-zinc-300 hover:text-white transition">Yêu thích</button>
+            <button data-filter="local" class="filter-btn flex-1 py-1.5 rounded-lg text-xs font-medium text-zinc-300 hover:text-white transition">Tệp máy</button>
+          </div>
+
+          <!-- Track List -->
+          <div id="playlist-container" class="flex-1 overflow-y-auto space-y-1.5 pr-1 max-h-[460px]"></div>
+
+          <!-- Quick Dropzone Hint -->
+          <button id="btn-dropzone-trigger" class="mt-3 w-full py-3 px-3 rounded-2xl border border-dashed border-white/15 hover:border-amber-400/50 bg-white/[0.02] hover:bg-amber-400/[0.05] text-xs text-zinc-400 hover:text-amber-300 flex items-center justify-center gap-2 transition">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>Thêm tệp FLAC / WAV / MP3 từ máy</span>
+          </button>
+        </div>
+      </aside>
+
+    </main>
+  </div>
+
+  <!-- Bottom Sticky Player Bar -->
+  <footer class="fixed bottom-0 inset-x-0 z-40 glass-panel border-x-0 border-b-0">
+    <!-- Seek Bar sitting cleanly on top edge -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-2.5 flex items-center gap-3">
+      <span id="time-current" class="text-[11px] font-medium text-zinc-400 tabular-nums w-9 text-right">0:00</span>
+      <input id="seek-slider" type="range" min="0" max="100" step="0.1" value="0" class="hifi-slider flex-1" />
+      <span id="time-total" class="text-[11px] font-medium text-zinc-400 tabular-nums w-9">0:00</span>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
+      <!-- Mini Track Info -->
+      <div class="flex items-center gap-3 min-w-0 flex-1 sm:max-w-[260px]">
+        <img id="bar-cover" src="" alt="" class="w-11 h-11 rounded-xl object-cover border border-white/15 shrink-0 bg-zinc-900" />
+        <div class="min-w-0">
+          <p id="bar-title" class="text-sm font-semibold text-white truncate">Mưa Đêm Phố Cổ</p>
+          <p id="bar-artist" class="text-xs text-zinc-400 truncate">Aura Studio Ensemble</p>
+        </div>
+        <button id="btn-bar-fav" class="hidden sm:flex p-1.5 text-zinc-400 hover:text-amber-400 transition shrink-0" title="Yêu thích">
+          <i data-lucide="heart" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Center Controls -->
+      <div class="flex items-center gap-2 sm:gap-4 shrink-0">
+        <button id="btn-shuffle" class="hidden sm:flex p-2 text-zinc-400 hover:text-white transition rounded-full" title="Phát ngẫu nhiên">
+          <i data-lucide="shuffle" class="w-4 h-4"></i>
+        </button>
+        <button id="btn-prev" class="p-2 text-zinc-200 hover:text-white transition rounded-full" title="Bài trước">
+          <i data-lucide="skip-back" class="w-5 h-5 fill-current"></i>
+        </button>
+        <button id="btn-play" class="w-11 h-11 rounded-full bg-amber-400 hover:bg-amber-300 text-zinc-950 flex items-center justify-center transition shadow-lg shadow-amber-500/25 active:scale-95" title="Phát / Tạm dừng">
+          <i data-lucide="play" class="w-5 h-5 fill-current ml-0.5"></i>
+        </button>
+        <button id="btn-next" class="p-2 text-zinc-200 hover:text-white transition rounded-full" title="Bài tiếp theo">
+          <i data-lucide="skip-forward" class="w-5 h-5 fill-current"></i>
+        </button>
+        <button id="btn-repeat" class="hidden sm:flex p-2 text-zinc-400 hover:text-white transition rounded-full relative" title="Lặp lại">
+          <i data-lucide="repeat" class="w-4 h-4"></i>
+          <span id="repeat-one-dot" class="hidden absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-amber-400 text-zinc-950 text-[9px] font-bold flex items-center justify-center">1</span>
+        </button>
+      </div>
+
+      <!-- Right Volume & Quick EQ -->
+      <div class="hidden md:flex items-center justify-end gap-3 flex-1 max-w-[260px]">
+        <button id="btn-quick-eq" class="p-2 text-zinc-400 hover:text-amber-400 transition rounded-full" title="Mở bộ chỉnh âm EQ">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+        </button>
+        <button id="btn-mute" class="p-1.5 text-zinc-300 hover:text-white transition" title="Tắt / Bật tiếng">
+          <i data-lucide="volume-2" class="w-4 h-4"></i>
+        </button>
+        <input id="volume-slider" type="range" min="0" max="1" step="0.01" value="0.78" class="hifi-slider w-24" />
+      </div>
+    </div>
+  </footer>
+
+  <!-- Signal Path Modal -->
+  <div id="signal-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm items-center justify-center p-4">
+    <div class="glass-elevated rounded-3xl p-6 max-w-md w-full shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-white flex items-center gap-2">
+          <i data-lucide="activity" class="w-5 h-5 text-sky-400"></i>
+          <span>Chuỗi tín hiệu âm thanh (DSP)</span>
+        </h3>
+        <button id="btn-close-signal" class="p-1.5 rounded-full hover:bg-white/10 text-zinc-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="signal-path-list" class="space-y-2.5 text-sm"></div>
+
+      <div class="mt-5 pt-4 border-t border-white/10 flex justify-end">
+        <button id="btn-close-signal-2" class="px-4 py-2 rounded-full bg-amber-400 text-zinc-950 text-xs font-semibold hover:bg-amber-300 transition">
+          Đóng
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sleep Timer Modal -->
+  <div id="sleep-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm items-center justify-center p-4">
+    <div class="glass-elevated rounded-3xl p-6 max-w-xs w-full shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <i data-lucide="moon" class="w-4 h-4 text-amber-400"></i>
+          <span>Hẹn giờ tắt nhạc</span>
+        </h3>
+        <button id="btn-close-sleep" class="p-1 rounded-full hover:bg-white/10 text-zinc-400 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button data-sleep="0" class="sleep-opt py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-zinc-200 transition">Tắt hẹn giờ</button>
+        <button data-sleep="15" class="sleep-opt py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-zinc-200 transition">15 phút</button>
+        <button data-sleep="30" class="sleep-opt py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-zinc-200 transition">30 phút</button>
+        <button data-sleep="60" class="sleep-opt py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-zinc-200 transition">60 phút</button>
+      </div>
+      <p id="sleep-modal-status" class="text-xs text-zinc-400 text-center mt-4">Hiện chưa đặt hẹn giờ.</p>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="px-4 py-2 rounded-full bg-zinc-900/95 border border-white/15 text-xs font-medium text-white shadow-xl backdrop-blur-md"></div>
+
+  <!-- Hidden HTML5 Audio for Local Imported Files -->
+  <audio id="local-audio" crossorigin="anonymous" preload="metadata"></audio>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // --- Constants & Data ---
+      const EQ_FREQS = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
+      const EQ_LABELS = ['32', '64', '125', '250', '500', '1k', '2k', '4k', '8k', '16k'];
+
+      const EQ_PRESETS = {
+        flat: { name: 'Phẳng (Flat)', gains: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+        audiophile: { name: 'Audiophile', gains: [1.5, 1, 0, -0.5, 0, 0.5, 1.5, 2, 2.5, 1.5] },
+        bass: { name: 'Bass Sâu', gains: [5, 4.5, 3, 1.5, 0, 0, 0, 0.5, 1, 1] },
+        vocal: { name: 'Giọng Hát', gains: [-1.5, -1, 0, 1.5, 3, 3.5, 2.5, 1, 0, -1] },
+        acoustic: { name: 'Acoustic', gains: [2, 1.5, 1, 0, 0.5, 1, 2, 2.5, 2, 1.5] },
+        electronic: { name: 'Điện Tử', gains: [4, 3.5, 1, 0, -1, 0, 1.5, 3, 4, 3.5] },
+        night: { name: 'Nghe Đêm', gains: [-2, -1, 0, 1, 1.5, 1.5, 0.5, -1, -2, -3] }
+      };
+
+      const DEMO_TRACKS = [
+        {
+          id: 'demo-lofi',
+          title: 'Mưa Đêm Phố Cổ',
+          artist: 'Aura Studio Ensemble',
+          album: 'Đêm Tĩnh Lặng • 2026',
+          genre: 'Lo-Fi Chill',
+          format: 'Hi-Res Synth 24-bit',
+          duration: 184,
+          bpm: 74,
+          cover: "./covers/lofi.jpg",
+          isLocal: false,
+          synthStyle: 'lofi',
+          lyrics: [
+            { t: 0, text: '♪ (Tiếng mưa rơi dịu nhẹ bên ô cửa sổ) ♪' },
+            { t: 10, text: 'Ánh đèn vàng in trên mặt kính ướt mờ' },
+            { t: 22, text: 'Phố khuya lắng xuống, nhịp tim chậm lại' },
+            { t: 35, text: 'Hợp âm Rhodes ấm áp lan tỏa trong không gian' },
+            { t: 50, text: '♪ (Giai điệu trầm lắng, âm trường stereo rộng) ♪' },
+            { t: 70, text: 'Mỗi giọt mưa là một nốt nhạc tự nhiên' },
+            { t: 88, text: 'Tách trà nóng còn vương hơi khói mỏng' },
+            { t: 108, text: 'Thời gian như dừng lại giữa đêm tĩnh lặng' },
+            { t: 130, text: '♪ (Đoạn chuyển âm bass sâu và dịu êm) ♪' },
+            { t: 155, text: 'Chìm vào giấc mơ êm ả dưới bầu trời mưa...' }
+          ]
+        },
+        {
+          id: 'demo-piano',
+          title: 'Chiều Thu Dương Cầm',
+          artist: 'Minh Khang (Piano)',
+          album: 'Hòa Tấu Mùa Thu • 2026',
+          genre: 'Neo-Classical',
+          format: 'Hi-Res Synth 24-bit',
+          duration: 210,
+          bpm: 66,
+          cover: "./covers/piano.jpg",
+          isLocal: false,
+          synthStyle: 'piano',
+          lyrics: [
+            { t: 0, text: '♪ (Tiếng dương cầm vang vọng trong căn phòng gỗ) ♪' },
+            { t: 14, text: 'Nắng vàng xuyên qua khung cửa sổ cao' },
+            { t: 30, text: 'Từng phím đàn rơi nhẹ như lá thu bay' },
+            { t: 48, text: 'Âm thanh mộc mạc, chi tiết và trong trẻo' },
+            { t: 68, text: '♪ (Điệp khúc arpeggio cao trào nhẹ nhàng) ♪' },
+            { t: 95, text: 'Ký ức ùa về trong từng nốt trầm sâu' },
+            { t: 120, text: 'Khoảng lặng giữa những giai điệu đầy cảm xúc' },
+            { t: 150, text: '♪ (Dư âm ngân dài, dần tan trong ánh hoàng hôn) ♪' }
+          ]
+        },
+        {
+          id: 'demo-synth',
+          title: 'Đêm Neon Sài Gòn',
+          artist: 'CyberWave Collective',
+          album: 'Chân Trời Số • 2026',
+          genre: 'Synthwave Hi-Fi',
+          format: 'Hi-Res Synth 24-bit',
+          duration: 196,
+          bpm: 96,
+          cover: "./covers/synth.jpg",
+          isLocal: false,
+          synthStyle: 'synthwave',
+          lyrics: [
+            { t: 0, text: '♪ (Dải bass analog dày và sâu mở đầu) ♪' },
+            { t: 12, text: 'Chân trời tím rực sáng trên mặt biển đêm' },
+            { t: 26, text: 'Nhịp arpeggio lấp lánh chạy ngang hai bên tai' },
+            { t: 44, text: 'Đèn neon phản chiếu dòng xe lướt qua nhanh' },
+            { t: 64, text: '♪ (Năng lượng stereo sống động, dải treble tách bạch) ♪' },
+            { t: 90, text: 'Phóng tầm mắt về tương lai rực rỡ' },
+            { t: 118, text: 'Thử ngay preset "Điện Tử" trong mục EQ để cảm nhận' },
+            { t: 150, text: '♪ (Outro synth pad ngân rộng đầy mê hoặc) ♪' }
+          ]
+        },
+        {
+          id: 'demo-jazz',
+          title: 'Góc Phố Jazz Khuya',
+          artist: 'Midnight Vinyl Quartet',
+          album: 'Quán Nhỏ Cuối Tuần • 2026',
+          genre: 'Smooth Jazz',
+          format: 'Hi-Res Synth 24-bit',
+          duration: 224,
+          bpm: 82,
+          cover: "./covers/jazz.jpg",
+          isLocal: false,
+          synthStyle: 'jazz',
+          lyrics: [
+            { t: 0, text: '♪ (Âm trầm walking bass vang lên ấm áp) ♪' },
+            { t: 15, text: 'Đèn vàng hắt bóng trên chiếc đĩa than xoay đều' },
+            { t: 32, text: 'Hợp âm bảy thứ dịu dàng dẫn lối đêm khuya' },
+            { t: 54, text: 'Tiếng kèn êm ái phiêu du giữa không gian nhỏ' },
+            { t: 82, text: '♪ (Đoạn solo ngẫu hứng đậm chất acoustic) ♪' },
+            { t: 115, text: 'Mọi vội vã ngoài kia dường như tan biến' },
+            { t: 145, text: 'Chỉ còn lại âm nhạc thuần khiết và bình yên' },
+            { t: 185, text: '♪ (Kết thúc bằng hợp âm trưởng ngân nhẹ) ♪' }
+          ]
+        }
+      ];
+
+      // Fallback SVG cover for local imported audio files
+      const DEFAULT_LOCAL_COVER = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#1e2230"/>
+              <stop offset="50%" stop-color="#11131a"/>
+              <stop offset="100%" stop-color="#2c2115"/>
+            </linearGradient>
+          </defs>
+          <rect width="400" height="400" fill="url(#g)"/>
+          <circle cx="200" cy="200" r="128" fill="none" stroke="#f5b74c" stroke-opacity="0.25" stroke-width="2"/>
+          <circle cx="200" cy="200" r="96" fill="none" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1.5"/>
+          <circle cx="200" cy="200" r="46" fill="#f5b74c" fill-opacity="0.18"/>
+          <path d="M188 172 v56 l44-28 z" fill="#f5b74c"/>
+        </svg>`
+      );
+
+      // --- State ---
+      const state = {
+        tracks: [...DEMO_TRACKS],
+        currentIndex: 0,
+        isPlaying: false,
+        filter: 'all',
+        search: '',
+        activeTab: 'player',
+        shuffle: false,
+        repeat: 'all', // 'off' | 'all' | 'one'
+        speed: 1.0,
+        volume: 0.78,
+        muted: false,
+        prevVolume: 0.78,
+        balance: 0,
+        bassBoost: 0,
+        limiterOn: true,
+        eqEnabled: true,
+        eqPreset: 'flat',
+        eqGains: [...EQ_PRESETS.flat.gains],
+        vizMode: 'bars', // 'bars' | 'wave' | 'radial'
+        favorites: [],
+        synthCurrentTime: 0,
+        sleepMinutes: 0,
+        sleepEndTime: 0
+      };
+
+      // Load saved preferences safely
+      try {
+        const saved = JSON.parse(localStorage.getItem('aura_hifi_prefs') || 'null');
+        if (saved && typeof saved === 'object') {
+          if (Array.isArray(saved.favorites)) state.favorites = saved.favorites;
+          if (typeof saved.volume === 'number') state.volume = Math.min(1, Math.max(0, saved.volume));
+          if (typeof saved.balance === 'number') state.balance = Math.min(1, Math.max(-1, saved.balance));
+          if (typeof saved.bassBoost === 'number') state.bassBoost = Math.min(12, Math.max(0, saved.bassBoost));
+          if (typeof saved.limiterOn === 'boolean') state.limiterOn = saved.limiterOn;
+          if (typeof saved.eqEnabled === 'boolean') state.eqEnabled = saved.eqEnabled;
+          if (typeof saved.eqPreset === 'string' && EQ_PRESETS[saved.eqPreset]) state.eqPreset = saved.eqPreset;
+          if (Array.isArray(saved.eqGains) && saved.eqGains.length === 10) state.eqGains = saved.eqGains;
+          if (['bars', 'wave', 'radial'].includes(saved.vizMode)) state.vizMode = saved.vizMode;
+        }
+      } catch (e) {}
+
+      function savePrefs() {
+        try {
+          localStorage.setItem('aura_hifi_prefs', JSON.stringify({
+            favorites: state.favorites,
+            volume: state.volume,
+            balance: state.balance,
+            bassBoost: state.bassBoost,
+            limiterOn: state.limiterOn,
+            eqEnabled: state.eqEnabled,
+            eqPreset: state.eqPreset,
+            eqGains: state.eqGains,
+            vizMode: state.vizMode
+          }));
+        } catch (e) {}
+      }
+
+      // --- Web Audio API Engine ---
+      let audioCtx = null;
+      let mediaSource = null;
+      let synthInputGain = null;
+      let eqFilters = [];
+      let bassFilter = null;
+      let pannerNode = null;
+      let limiterNode = null;
+      let analyserNode = null;
+      let masterGain = null;
+      let synthTimer = null;
+      let synthStep = 0;
+      let noiseBuffer = null;
+      let progressTimer = null;
+      let sleepInterval = null;
+      let vizRaf = null;
+      let isSeeking = false;
+
+      const localAudio = document.getElementById('local-audio');
+
+      function initAudioEngine() {
+        if (audioCtx) {
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          return;
+        }
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+
+        synthInputGain = audioCtx.createGain();
+        synthInputGain.gain.value = 0.85;
+
+        eqFilters = EQ_FREQS.map((freq, idx) => {
+          const f = audioCtx.createBiquadFilter();
+          if (idx === 0) f.type = 'lowshelf';
+          else if (idx === EQ_FREQS.length - 1) f.type = 'highshelf';
+          else f.type = 'peaking';
+          f.frequency.value = freq;
+          f.Q.value = idx === 0 || idx === EQ_FREQS.length - 1 ? 0.8 : 1.4;
+          f.gain.value = state.eqEnabled ? state.eqGains[idx] : 0;
+          return f;
+        });
+
+        bassFilter = audioCtx.createBiquadFilter();
+        bassFilter.type = 'lowshelf';
+        bassFilter.frequency.value = 85;
+        bassFilter.gain.value = state.bassBoost;
+
+        pannerNode = audioCtx.createStereoPanner();
+        pannerNode.pan.value = state.balance;
+
+        limiterNode = audioCtx.createDynamicsCompressor();
+        applyLimiterSettings();
+
+        analyserNode = audioCtx.createAnalyser();
+        analyserNode.fftSize = 1024;
+        analyserNode.smoothingTimeConstant = 0.82;
+
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = state.muted ? 0 : state.volume;
+
+        // Wire DSP Chain
+        synthInputGain.connect(eqFilters[0]);
+        for (let i = 0; i < eqFilters.length - 1; i++) {
+          eqFilters[i].connect(eqFilters[i + 1]);
+        }
+        eqFilters[eqFilters.length - 1].connect(bassFilter);
+        bassFilter.connect(pannerNode);
+        pannerNode.connect(limiterNode);
+        limiterNode.connect(analyserNode);
+        analyserNode.connect(masterGain);
+        masterGain.connect(audioCtx.destination);
+
+        // Connect <audio> element once
+        try {
+          mediaSource = audioCtx.createMediaElementSource(localAudio);
+          mediaSource.connect(eqFilters[0]);
+        } catch (e) {}
+
+        // Create soft filtered noise buffer for vinyl/rain/hi-hat textures
+        const len = audioCtx.sampleRate * 2;
+        noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+
+        const rateKhz = (audioCtx.sampleRate / 1000).toFixed(1);
+        document.getElementById('header-sample-rate').textContent = `DSP ${rateKhz} kHz • Stereo`;
+        document.getElementById('spec-rate').textContent = `${rateKhz} kHz`;
+      }
+
+      function applyEqSettings() {
+        if (!eqFilters.length || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        eqFilters.forEach((f, idx) => {
+          f.gain.setTargetAtTime(state.eqEnabled ? state.eqGains[idx] : 0, now, 0.03);
+        });
+      }
+
+      function applyLimiterSettings() {
+        if (!limiterNode || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        if (state.limiterOn) {
+          limiterNode.threshold.setTargetAtTime(-3, now, 0.04);
+          limiterNode.knee.setTargetAtTime(12, now, 0.04);
+          limiterNode.ratio.setTargetAtTime(10, now, 0.04);
+          limiterNode.attack.setTargetAtTime(0.005, now, 0.04);
+          limiterNode.release.setTargetAtTime(0.15, now, 0.04);
+        } else {
+          limiterNode.threshold.setTargetAtTime(0, now, 0.04);
+          limiterNode.ratio.setTargetAtTime(1, now, 0.04);
+        }
+      }
+
+      // --- Procedural Hi-Fi Synth Engine ---
+      function midiToFreq(m) {
+        return 440 * Math.pow(2, (m - 69) / 12);
+      }
+
+      function playTone(freq, time, duration, type, volume, pan = 0, filterFreq = 2200) {
+        if (!audioCtx || !synthInputGain) return;
+        const osc = audioCtx.createOscillator();
+        const filt = audioCtx.createBiquadFilter();
+        const gain = audioCtx.createGain();
+        const panner = audioCtx.createStereoPanner();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, time);
+        filt.type = 'lowpass';
+        filt.frequency.setValueAtTime(filterFreq, time);
+        filt.frequency.exponentialRampToValueAtTime(Math.max(220, filterFreq * 0.45), time + duration);
+
+        panner.pan.setValueAtTime(pan, time);
+
+        gain.gain.setValueAtTime(0.0001, time);
+        gain.gain.linearRampToValueAtTime(volume, time + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+
+        osc.connect(filt);
+        filt.connect(gain);
+        gain.connect(panner);
+        panner.connect(synthInputGain);
+
+        osc.start(time);
+        osc.stop(time + duration + 0.05);
+      }
+
+      function playNoiseHit(time, duration, volume, filterFreq, filterType = 'bandpass', pan = 0) {
+        if (!audioCtx || !noiseBuffer || !synthInputGain) return;
+        const src = audioCtx.createBufferSource();
+        src.buffer = noiseBuffer;
+        const filt = audioCtx.createBiquadFilter();
+        filt.type = filterType;
+        filt.frequency.setValueAtTime(filterFreq, time);
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.0001, time);
+        gain.gain.linearRampToValueAtTime(volume, time + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+        const panner = audioCtx.createStereoPanner();
+        panner.pan.setValueAtTime(pan, time);
+
+        src.connect(filt);
+        filt.connect(gain);
+        gain.connect(panner);
+        panner.connect(synthInputGain);
+        src.start(time, Math.random() * 1.2, duration + 0.02);
+      }
+
+      function playSoftKick(time, volume = 0.24) {
+        if (!audioCtx || !synthInputGain) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(120, time);
+        osc.frequency.exponentialRampToValueAtTime(42, time + 0.14);
+        gain.gain.setValueAtTime(volume, time);
+        gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.26);
+        osc.connect(gain);
+        gain.connect(synthInputGain);
+        osc.start(time);
+        osc.stop(time + 0.28);
+      }
+
+      function triggerSynthStep(track) {
+        if (!audioCtx || !state.isPlaying) return;
+        const now = audioCtx.currentTime + 0.02;
+        const style = track.synthStyle;
+        const step = synthStep % 16;
+        const bar = Math.floor(synthStep / 16) % 4;
+
+        if (style === 'lofi') {
+          const chords = [
+            [53, 57, 60, 64, 67], // Fmaj9
+            [52, 55, 59, 62, 67], // Em7
+            [50, 53, 57, 60, 64], // Dm9
+            [48, 52, 55, 59, 62]  // Cmaj9
+          ];
+          const chord = chords[bar];
+          if (step === 0) {
+            chord.forEach((n, i) => playTone(midiToFreq(n), now, 3.0, 'triangle', 0.055, (i - 2) * 0.18, 1250));
+            playTone(midiToFreq(chord[0] - 12), now, 2.8, 'sine', 0.13, 0, 420);
+          }
+          if (step === 0 || step === 10) playSoftKick(now, 0.22);
+          if (step === 4 || step === 12) playNoiseHit(now, 0.12, 0.055, 1600, 'bandpass', 0.05);
+          if (step % 2 === 0) playNoiseHit(now, 0.05, 0.018, 5800, 'highpass', step % 4 === 0 ? -0.25 : 0.25);
+          // gentle rain sparkle
+          if (Math.random() < 0.35) playNoiseHit(now, 0.25, 0.012, 2400, 'bandpass', Math.random() * 1.4 - 0.7);
+          const mel = [76, 74, 72, 69, 71, 72, 74, 79];
+          if (step === 2 || step === 6 || step === 11 || step === 14) {
+            const note = mel[(bar * 2 + Math.floor(step / 4)) % mel.length];
+            playTone(midiToFreq(note), now, 0.9, 'sine', 0.055, Math.sin(step) * 0.35, 2400);
+          }
+        } else if (style === 'piano') {
+          const chords = [
+            [53, 60, 65, 69],
+            [50, 57, 62, 65],
+            [46, 53, 58, 62],
+            [48, 55, 60, 64]
+          ];
+          const chord = chords[bar];
+          if (step % 4 === 0) {
+            const n = chord[step / 4];
+            playTone(midiToFreq(n), now, 2.2, 'triangle', 0.085, (step / 4 - 1.5) * 0.22, 2800);
+            playTone(midiToFreq(n + 12), now, 1.4, 'sine', 0.04, (step / 4 - 1.5) * 0.22, 3400);
+          }
+          if (step === 0) playTone(midiToFreq(chord[0] - 12), now, 3.4, 'sine', 0.12, -0.1, 600);
+          const arp = [72, 74, 77, 79, 81, 79, 77, 74];
+          if (step % 2 === 1) {
+            const note = arp[(step + bar * 3) % arp.length];
+            playTone(midiToFreq(note), now, 1.25, 'sine', 0.048, (step % 6 - 3) * 0.16, 3600);
+          }
+        } else if (style === 'synthwave') {
+          const roots = [45, 41, 48, 43]; // A, F, C, G
+          const root = roots[bar];
+          if (step % 2 === 0) {
+            playTone(midiToFreq(root), now, 0.26, 'sawtooth', 0.068, 0, 900);
+          }
+          if (step === 0) {
+            [root + 12, root + 15, root + 19].forEach((n, i) => {
+              playTone(midiToFreq(n), now, 2.2, 'triangle', 0.045, (i - 1) * 0.45, 1900);
+            });
+          }
+          if (step % 4 === 0) playSoftKick(now, 0.24);
+          if (step === 4 || step === 12) playNoiseHit(now, 0.18, 0.065, 2200, 'bandpass', 0);
+          if (step % 2 === 1) playNoiseHit(now, 0.045, 0.025, 7500, 'highpass', 0.2);
+          const arp = [root + 19, root + 24, root + 27, root + 24, root + 19, root + 22];
+          playTone(midiToFreq(arp[step % arp.length]), now, 0.24, 'sine', 0.045, Math.sin(step * 0.8) * 0.6, 3400);
+        } else if (style === 'jazz') {
+          const walk = [
+            [48, 52, 55, 57],
+            [50, 53, 57, 60],
+            [55, 59, 62, 58],
+            [48, 51, 55, 59]
+          ];
+          const bassNote = walk[bar][Math.floor(step / 4)];
+          if (step % 4 === 0) {
+            playTone(midiToFreq(bassNote - 12), now, 0.72, 'triangle', 0.14, -0.1, 680);
+          }
+          if (step === 0 || step === 6 || step === 10) {
+            walk[bar].slice(1).forEach((n, i) => {
+              playTone(midiToFreq(n + 12), now, 0.55, 'sine', 0.042, (i - 1) * 0.25, 1800);
+            });
+          }
+          if (step % 3 === 0) playNoiseHit(now, 0.07, 0.022, 6200, 'highpass', 0.3);
+          const horn = [67, 70, 72, 74, 72, 69, 67, 64];
+          if (step === 2 || step === 7 || step === 13) {
+            playTone(midiToFreq(horn[(bar * 2 + step) % horn.length]), now, 0.85, 'triangle', 0.05, 0.2, 1650);
+          }
+        }
+
+        synthStep++;
+      }
+
+      function startSynthLoop(track) {
+        stopSynthLoop();
+        const stepMs = (60 / (track.bpm || 80)) * 250 / state.speed;
+        triggerSynthStep(track);
+        synthTimer = setInterval(() => triggerSynthStep(track), stepMs);
+      }
+
+      function stopSynthLoop() {
+        if (synthTimer) {
+          clearInterval(synthTimer);
+          synthTimer = null;
+        }
+      }
+
+      // --- Playback Helpers ---
+      function getCurrentTrack() {
+        return state.tracks[state.currentIndex] || state.tracks[0];
+      }
+
+      function getCurrentTime() {
+        const track = getCurrentTrack();
+        if (!track) return 0;
+        return track.isLocal ? (localAudio.currentTime || 0) : state.synthCurrentTime;
+      }
+
+      function getDuration() {
+        const track = getCurrentTrack();
+        if (!track) return 0;
+        if (track.isLocal) return (isFinite(localAudio.duration) && localAudio.duration > 0) ? localAudio.duration : (track.duration || 0);
+        return track.duration || 180;
+      }
+
+      function formatTime(sec) {
+        if (!isFinite(sec) || sec < 0) return '0:00';
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return `${m}:${s < 10 ? '0' : ''}${s}`;
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove('show'), 2400);
+      }
+
+      function loadTrack(index, autoplay = false) {
+        if (index < 0 || index >= state.tracks.length) return;
+        stopSynthLoop();
+        localAudio.pause();
+
+        state.currentIndex = index;
+        state.synthCurrentTime = 0;
+        synthStep = 0;
+        const track = getCurrentTrack();
+
+        if (track.isLocal) {
+          localAudio.src = track.url;
+          localAudio.playbackRate = state.speed;
+          localAudio.load();
+        } else {
+          localAudio.removeAttribute('src');
+        }
+
+        updateNowPlayingUI();
+        renderPlaylist();
+        renderLyrics();
+
+        if (autoplay) {
+          playCurrent();
+        } else {
+          state.isPlaying = false;
+          updatePlayButtons();
+        }
+      }
+
+      function playCurrent() {
+        initAudioEngine();
+        const track = getCurrentTrack();
+        if (!track) return;
+
+        state.isPlaying = true;
+        if (track.isLocal) {
+          stopSynthLoop();
+          localAudio.playbackRate = state.speed;
+          localAudio.play().catch(() => {
+            showToast('Không thể phát tệp âm thanh này.');
+            state.isPlaying = false;
+            updatePlayButtons();
+          });
+        } else {
+          localAudio.pause();
+          startSynthLoop(track);
+        }
+
+        startProgressTimer();
+        updatePlayButtons();
+        renderPlaylist();
+      }
+
+      function pauseCurrent() {
+        state.isPlaying = false;
+        stopSynthLoop();
+        localAudio.pause();
+        stopProgressTimer();
+        updatePlayButtons();
+        renderPlaylist();
+      }
+
+      function togglePlay() {
+        if (state.isPlaying) pauseCurrent();
+        else playCurrent();
+      }
+
+      function nextTrack(auto = false) {
+        if (state.repeat === 'one' && auto) {
+          seekTo(0);
+          playCurrent();
+          return;
+        }
+        if (state.shuffle && state.tracks.length > 1) {
+          let nextIdx = state.currentIndex;
+          while (nextIdx === state.currentIndex) {
+            nextIdx = Math.floor(Math.random() * state.tracks.length);
+          }
+          loadTrack(nextIdx, true);
+          return;
+        }
+        let nextIdx = state.currentIndex + 1;
+        if (nextIdx >= state.tracks.length) {
+          if (state.repeat === 'all' || !auto) nextIdx = 0;
+          else {
+            pauseCurrent();
+            seekTo(0);
+            return;
+          }
+        }
+        loadTrack(nextIdx, true);
+      }
+
+      function prevTrack() {
+        if (getCurrentTime() > 4) {
+          seekTo(0);
+          return;
+        }
+        const prevIdx = (state.currentIndex - 1 + state.tracks.length) % state.tracks.length;
+        loadTrack(prevIdx, true);
+      }
+
+      function seekTo(sec) {
+        const dur = getDuration();
+        const clamped = Math.max(0, Math.min(dur, sec));
+        const track = getCurrentTrack();
+        if (track.isLocal) {
+          if (isFinite(clamped)) localAudio.currentTime = clamped;
+        } else {
+          state.synthCurrentTime = clamped;
+        }
+        updateProgressUI();
+        highlightCurrentLyric(clamped);
+      }
+
+      function startProgressTimer() {
+        stopProgressTimer();
+        let last = performance.now();
+        progressTimer = setInterval(() => {
+          if (!state.isPlaying) return;
+          const now = performance.now();
+          const dt = (now - last) / 1000;
+          last = now;
+          const track = getCurrentTrack();
+          if (!track.isLocal) {
+            state.synthCurrentTime += dt * state.speed;
+            if (state.synthCurrentTime >= track.duration) {
+              nextTrack(true);
+              return;
+            }
+          }
+          if (!isSeeking) updateProgressUI();
+          highlightCurrentLyric(getCurrentTime());
+        }, 200);
+      }
+
+      function stopProgressTimer() {
+        if (progressTimer) {
+          clearInterval(progressTimer);
+          progressTimer = null;
+        }
+      }
+
+      localAudio.addEventListener('ended', () => nextTrack(true));
+      localAudio.addEventListener('loadedmetadata', () => {
+        const track = getCurrentTrack();
+        if (track && track.isLocal && isFinite(localAudio.duration)) {
+          track.duration = localAudio.duration;
+          updateProgressUI();
+          renderPlaylist();
+        }
+      });
+
+      // --- UI Updates ---
+      function updateNowPlayingUI() {
+        const track = getCurrentTrack();
+        if (!track) return;
+
+        document.getElementById('ambient-bg').style.backgroundImage = `url('${track.cover}')`;
+        document.getElementById('main-cover').src = track.cover;
+        document.getElementById('bar-cover').src = track.cover;
+        document.getElementById('main-title').textContent = track.title;
+        document.getElementById('bar-title').textContent = track.title;
+        document.getElementById('main-artist').textContent = track.artist;
+        document.getElementById('bar-artist').textContent = track.artist;
+        document.getElementById('main-album').textContent = track.album;
+        document.getElementById('main-genre-badge').textContent = track.genre;
+        document.getElementById('main-format-badge').innerHTML = `<i data-lucide="sparkles" class="w-3 h-3"></i> ${track.format}`;
+        document.getElementById('spec-format').textContent = track.format;
+
+        const isFav = state.favorites.includes(track.id);
+        const favBtn = document.getElementById('btn-main-fav');
+        const barFavBtn = document.getElementById('btn-bar-fav');
+        const favLabel = document.getElementById('main-fav-label');
+
+        favLabel.textContent = isFav ? 'Đã thích' : 'Yêu thích';
+        favBtn.classList.toggle('text-amber-300', isFav);
+        favBtn.classList.toggle('border-amber-400/40', isFav);
+        favBtn.classList.toggle('bg-amber-400/15', isFav);
+        barFavBtn.classList.toggle('text-amber-400', isFav);
+        barFavBtn.classList.toggle('text-zinc-400', !isFav);
+
+        if (window.lucide) lucide.createIcons();
+        updateProgressUI();
+      }
+
+      function updatePlayButtons() {
+        const playBtn = document.getElementById('btn-play');
+        const mainPlayBtn = document.getElementById('btn-main-play');
+        const vinylBadge = document.getElementById('vinyl-badge');
+        const glow = document.getElementById('cover-glow');
+        const dot = document.getElementById('viz-status-dot');
+
+        if (state.isPlaying) {
+          playBtn.innerHTML = '<i data-lucide="pause" class="w-5 h-5 fill-current"></i>';
+          mainPlayBtn.innerHTML = '<i data-lucide="pause" class="w-4 h-4 fill-current"></i><span>Tạm dừng</span>';
+          vinylBadge.classList.remove('hidden');
+          vinylBadge.classList.add('flex');
+          glow.style.opacity = '0.85';
+          dot.classList.remove('bg-zinc-500');
+          dot.classList.add('bg-emerald-400');
+        } else {
+          playBtn.innerHTML = '<i data-lucide="play" class="w-5 h-5 fill-current ml-0.5"></i>';
+          mainPlayBtn.innerHTML = '<i data-lucide="play" class="w-4 h-4 fill-current"></i><span>Phát ngay</span>';
+          vinylBadge.classList.add('hidden');
+          vinylBadge.classList.remove('flex');
+          glow.style.opacity = '0.35';
+          dot.classList.add('bg-zinc-500');
+          dot.classList.remove('bg-emerald-400');
+        }
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function updateProgressUI() {
+        const cur = getCurrentTime();
+        const dur = getDuration();
+        const pct = dur > 0 ? Math.min(100, (cur / dur) * 100) : 0;
+        const slider = document.getElementById('seek-slider');
+        slider.value = pct;
+        slider.style.background = `linear-gradient(to right, #f5b74c ${pct}%, rgba(255,255,255,0.14) ${pct}%)`;
+        document.getElementById('time-current').textContent = formatTime(cur);
+        document.getElementById('time-total').textContent = formatTime(dur);
+      }
+
+      function getFilteredTracks() {
+        const q = state.search.trim().toLowerCase();
+        return state.tracks
+          .map((t, idx) => ({ track: t, idx }))
+          .filter(({ track }) => {
+            if (state.filter === 'favorites' && !state.favorites.includes(track.id)) return false;
+            if (state.filter === 'local' && !track.isLocal) return false;
+            if (q) {
+              const hay = `${track.title} ${track.artist} ${track.album} ${track.genre}`.toLowerCase();
+              if (!hay.includes(q)) return false;
+            }
+            return true;
+          });
+      }
+
+      function renderPlaylist() {
+        const container = document.getElementById('playlist-container');
+        const list = getFilteredTracks();
+        document.getElementById('track-count-label').textContent = `${list.length} bài hát`;
+
+        if (!list.length) {
+          container.innerHTML = `
+            <div class="py-12 text-center text-zinc-500 text-xs">
+              <i data-lucide="music" class="w-8 h-8 mx-auto mb-2 opacity-40"></i>
+              <p>Chưa có bài hát phù hợp trong mục này.</p>
+            </div>
+          `;
+          if (window.lucide) lucide.createIcons();
+          return;
+        }
+
+        container.innerHTML = list.map(({ track, idx }) => {
+          const active = idx === state.currentIndex;
+          const fav = state.favorites.includes(track.id);
+          return `
+            <div data-idx="${idx}" class="track-row group flex items-center gap-3 p-2.5 rounded-2xl cursor-pointer transition border ${active ? 'bg-amber-400/12 border-amber-400/35' : 'bg-transparent border-transparent hover:bg-white/[0.06]'}">
+              <div class="relative w-11 h-11 rounded-xl overflow-hidden shrink-0 border border-white/10 bg-zinc-900">
+                <img src="${track.cover}" alt="" class="w-full h-full object-cover" />
+                ${active ? `
+                  <div class="absolute inset-0 bg-black/45 flex items-end justify-center gap-0.5 pb-2.5">
+                    <span class="mini-bar ${state.isPlaying ? '' : 'paused'}"></span>
+                    <span class="mini-bar ${state.isPlaying ? '' : 'paused'}"></span>
+                    <span class="mini-bar ${state.isPlaying ? '' : 'paused'}"></span>
+                  </div>
+                ` : ''}
+              </div>
+              <div class="flex-1 min-w-0">
+                <p class="text-sm font-semibold truncate ${active ? 'text-amber-300' : 'text-white'}">${escapeHtml(track.title)}</p>
+                <div class="flex items-center gap-1.5 text-[11px] text-zinc-400 truncate">
+                  <span class="truncate">${escapeHtml(track.artist)}</span>
+                  <span>•</span>
+                  <span class="text-sky-300/90 font-medium">${track.isLocal ? escapeHtml(track.format) : 'Hi-Res'}</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <span class="text-[11px] text-zinc-500 tabular-nums mr-1">${formatTime(track.duration)}</span>
+                <button data-fav-id="${track.id}" class="btn-row-fav p-1.5 rounded-full transition ${fav ? 'text-amber-400' : 'text-zinc-500 opacity-0 group-hover:opacity-100 hover:text-amber-300'}" title="Yêu thích">
+                  <i data-lucide="heart" class="w-3.5 h-3.5 ${fav ? 'fill-current' : ''}"></i>
+                </button>
+                ${track.isLocal ? `
+                  <button data-del-id="${track.id}" class="btn-row-del p-1.5 rounded-full text-zinc-500 opacity-0 group-hover:opacity-100 hover:text-rose-400 transition" title="Xóa khỏi danh sách">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Attach listeners
+        container.querySelectorAll('.track-row').forEach(row => {
+          row.addEventListener('click', (e) => {
+            if (e.target.closest('.btn-row-fav') || e.target.closest('.btn-row-del')) return;
+            const idx = Number(row.dataset.idx);
+            if (idx === state.currentIndex) togglePlay();
+            else loadTrack(idx, true);
+          });
+        });
+
+        container.querySelectorAll('.btn-row-fav').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleFavorite(btn.dataset.favId);
+          });
+        });
+
+        container.querySelectorAll('.btn-row-del').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            removeLocalTrack(btn.dataset.delId);
+          });
+        });
+
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, m => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+      }
+
+      function toggleFavorite(id) {
+        const idx = state.favorites.indexOf(id);
+        if (idx >= 0) {
+          state.favorites.splice(idx, 1);
+          showToast('Đã bỏ khỏi Yêu thích');
+        } else {
+          state.favorites.push(id);
+          showToast('Đã thêm vào Yêu thích');
+        }
+        savePrefs();
+        updateNowPlayingUI();
+        renderPlaylist();
+      }
+
+      function removeLocalTrack(id) {
+        const removeIdx = state.tracks.findIndex(t => t.id === id);
+        if (removeIdx === -1) return;
+        const removed = state.tracks[removeIdx];
+        if (removed.url) URL.revokeObjectURL(removed.url);
+
+        state.tracks.splice(removeIdx, 1);
+        if (state.currentIndex === removeIdx) {
+          loadTrack(Math.max(0, removeIdx - 1), false);
+        } else if (state.currentIndex > removeIdx) {
+          state.currentIndex--;
+        }
+        renderPlaylist();
+        showToast('Đã xóa bài hát khỏi danh sách');
+      }
+
+      // --- Lyrics ---
+      function renderLyrics() {
+        const track = getCurrentTrack();
+        const container = document.getElementById('lyrics-container');
+        if (!track || !track.lyrics || !track.lyrics.length) {
+          container.innerHTML = `
+            <div class="h-full flex flex-col items-center justify-center text-zinc-500 text-sm text-center py-12">
+              <i data-lucide="file-text" class="w-8 h-8 mb-3 opacity-40"></i>
+              <p>Tệp nhạc tải từ máy chưa có lời đồng bộ.</p>
+              <p class="text-xs mt-1 text-zinc-600">Hãy thưởng thức giai điệu cùng phổ tần số thời gian thực nhé!</p>
+            </div>
+          `;
+          if (window.lucide) lucide.createIcons();
+          return;
+        }
+
+        container.innerHTML = track.lyrics.map((line, i) => `
+          <button data-time="${line.t}" data-lidx="${i}" class="lyric-line text-left px-4 py-2.5 rounded-xl text-base sm:text-lg font-medium text-zinc-500 hover:text-zinc-200 hover:bg-white/5 transition-all">
+            ${escapeHtml(line.text)}
+          </button>
+        `).join('');
+
+        container.querySelectorAll('.lyric-line').forEach(btn => {
+          btn.addEventListener('click', () => {
+            seekTo(Number(btn.dataset.time));
+            if (!state.isPlaying) playCurrent();
+          });
+        });
+
+        highlightCurrentLyric(getCurrentTime());
+      }
+
+      function highlightCurrentLyric(sec) {
+        const track = getCurrentTrack();
+        if (!track || !track.lyrics) return;
+        let activeIdx = 0;
+        for (let i = 0; i < track.lyrics.length; i++) {
+          if (sec >= track.lyrics[i].t) activeIdx = i;
+        }
+        const lines = document.querySelectorAll('.lyric-line');
+        lines.forEach((el, i) => {
+          if (i === activeIdx) {
+            el.classList.add('text-amber-300', 'bg-amber-400/10', 'scale-[1.01]', 'font-semibold');
+            el.classList.remove('text-zinc-500');
+          } else {
+            el.classList.remove('text-amber-300', 'bg-amber-400/10', 'scale-[1.01]', 'font-semibold');
+            el.classList.add('text-zinc-500');
+          }
+        });
+      }
+
+      // --- Equalizer UI ---
+      function renderEqUI() {
+        const presetsEl = document.getElementById('eq-presets-container');
+        presetsEl.innerHTML = Object.entries(EQ_PRESETS).map(([key, p]) => `
+          <button data-preset="${key}" class="eq-preset-btn px-3 py-1.5 rounded-full text-xs font-medium border transition ${state.eqPreset === key ? 'bg-amber-400 text-zinc-950 border-amber-400' : 'bg-white/5 text-zinc-300 border-white/10 hover:bg-white/10'}">
+            ${p.name}
+          </button>
+        `).join('');
+
+        presetsEl.querySelectorAll('.eq-preset-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const key = btn.dataset.preset;
+            state.eqPreset = key;
+            state.eqGains = [...EQ_PRESETS[key].gains];
+            state.eqEnabled = true;
+            applyEqSettings();
+            savePrefs();
+            renderEqUI();
+            showToast(`Đã áp dụng EQ: ${EQ_PRESETS[key].name}`);
+          });
+        });
+
+        const bandsEl = document.getElementById('eq-bands-container');
+        bandsEl.innerHTML = EQ_LABELS.map((label, i) => `
+          <div class="eq-slider-wrap">
+            <span id="eq-val-${i}" class="text-[10px] font-semibold tabular-nums text-amber-300">${state.eqGains[i] > 0 ? '+' : ''}${state.eqGains[i]}</span>
+            <div class="eq-track-container">
+              <input data-band="${i}" type="range" min="-12" max="12" step="0.5" value="${state.eqGains[i]}" class="eq-slider" />
+            </div>
+            <span class="text-[11px] font-medium text-zinc-400">${label}</span>
+          </div>
+        `).join('');
+
+        bandsEl.querySelectorAll('.eq-slider').forEach(slider => {
+          slider.addEventListener('input', () => {
+            const idx = Number(slider.dataset.band);
+            const val = Number(slider.value);
+            state.eqGains[idx] = val;
+            state.eqPreset = 'custom';
+            document.getElementById(`eq-val-${idx}`).textContent = `${val > 0 ? '+' : ''}${val}`;
+            applyEqSettings();
+            updateEqBadge();
+            savePrefs();
+          });
+        });
+
+        const toggleBtn = document.getElementById('btn-eq-toggle');
+        toggleBtn.textContent = state.eqEnabled ? 'EQ: BẬT' : 'EQ: TẮT';
+        toggleBtn.className = state.eqEnabled
+          ? 'px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-400 text-zinc-950 transition'
+          : 'px-3 py-1.5 rounded-full text-xs font-semibold bg-white/10 text-zinc-400 transition';
+
+        document.getElementById('bass-boost-slider').value = state.bassBoost;
+        document.getElementById('bass-boost-val').textContent = `${state.bassBoost} dB`;
+        document.getElementById('balance-slider').value = state.balance;
+        updateBalanceLabel();
+        updateLimiterUI();
+        updateEqBadge();
+      }
+
+      function updateEqBadge() {
+        const badge = document.getElementById('eq-active-badge');
+        if (!state.eqEnabled) {
+          badge.textContent = 'EQ: Đã tắt';
+        } else if (state.eqPreset === 'custom') {
+          badge.textContent = 'EQ: Tùy chỉnh';
+        } else {
+          badge.textContent = `EQ: ${EQ_PRESETS[state.eqPreset]?.name || 'Phẳng'}`;
+        }
+      }
+
+      function updateBalanceLabel() {
+        const v = state.balance;
+        const el = document.getElementById('balance-val');
+        if (Math.abs(v) < 0.04) el.textContent = 'Giữa';
+        else if (v < 0) el.textContent = `Trái ${Math.round(Math.abs(v) * 100)}%`;
+        else el.textContent = `Phải ${Math.round(v * 100)}%`;
+      }
+
+      function updateLimiterUI() {
+        const btn = document.getElementById('btn-limiter-toggle');
+        if (state.limiterOn) {
+          btn.textContent = 'BẬT';
+          btn.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-400/20 text-emerald-300 border border-emerald-400/30 transition';
+        } else {
+          btn.textContent = 'TẮT';
+          btn.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/10 text-zinc-400 border border-white/10 transition';
+        }
+      }
+
+      // --- Real-time Visualizer ---
+      const canvas = document.getElementById('visualizer-canvas');
+      const ctx = canvas.getContext('2d');
+      let idlePhase = 0;
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawVisualizer() {
+        vizRaf = requestAnimationFrame(drawVisualizer);
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        if (!w || !h) return;
+
+        ctx.clearRect(0, 0, w, h);
+        idlePhase += 0.03;
+
+        let freqData = null;
+        let timeData = null;
+
+        if (analyserNode && state.isPlaying) {
+          freqData = new Uint8Array(analyserNode.frequencyBinCount);
+          timeData = new Uint8Array(analyserNode.fftSize);
+          analyserNode.getByteFrequencyData(freqData);
+          analyserNode.getByteTimeDomainData(timeData);
+        }
+
+        if (state.vizMode === 'bars') {
+          const bars = w < 420 ? 34 : 56;
+          const gap = 4;
+          const barW = Math.max(2, (w - gap * (bars - 1)) / bars);
+
+          const grad = ctx.createLinearGradient(0, h, 0, 0);
+          grad.addColorStop(0, 'rgba(56, 189, 248, 0.75)');
+          grad.addColorStop(0.45, 'rgba(245, 183, 76, 0.92)');
+          grad.addColorStop(1, 'rgba(253, 230, 138, 1)');
+          ctx.fillStyle = grad;
+
+          for (let i = 0; i < bars; i++) {
+            let val;
+            if (freqData) {
+              const bin = Math.floor(Math.pow(i / bars, 1.45) * (freqData.length * 0.55));
+              val = freqData[bin] / 255;
+            } else {
+              val = 0.08 + 0.04 * Math.sin(idlePhase + i * 0.25);
+            }
+            const bh = Math.max(4, val * (h * 0.88));
+            const x = i * (barW + gap);
+            const y = h - bh;
+            ctx.beginPath();
+            if (ctx.roundRect) ctx.roundRect(x, y, barW, bh, 4);
+            else ctx.rect(x, y, barW, bh);
+            ctx.fill();
+          }
+        } else if (state.vizMode === 'wave') {
+          ctx.lineWidth = 2.5;
+          const grad = ctx.createLinearGradient(0, 0, w, 0);
+          grad.addColorStop(0, '#38bdf8');
+          grad.addColorStop(0.5, '#f5b74c');
+          grad.addColorStop(1, '#fb7185');
+          ctx.strokeStyle = grad;
+          ctx.beginPath();
+
+          const points = 120;
+          for (let i = 0; i <= points; i++) {
+            const x = (i / points) * w;
+            let y;
+            if (timeData) {
+              const idx = Math.floor((i / points) * (timeData.length - 1));
+              const v = (timeData[idx] - 128) / 128;
+              y = h / 2 + v * (h * 0.42);
+            } else {
+              y = h / 2 + Math.sin(idlePhase * 1.4 + i * 0.08) * 10;
+            }
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+
+          ctx.fillStyle = 'rgba(245, 183, 76, 0.08)';
+          ctx.lineTo(w, h);
+          ctx.lineTo(0, h);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          // Radial Halo
+          const cx = w / 2;
+          const cy = h / 2;
+          const baseR = Math.min(w, h) * 0.24;
+          const spokes = 64;
+
+          ctx.strokeStyle = 'rgba(245, 183, 76, 0.85)';
+          ctx.lineWidth = 2.5;
+
+          for (let i = 0; i < spokes; i++) {
+            const ang = (i / spokes) * Math.PI * 2;
+            let val;
+            if (freqData) {
+              const bin = Math.floor((i / spokes) * (freqData.length * 0.4));
+              val = freqData[bin] / 255;
+            } else {
+              val = 0.1 + 0.05 * Math.sin(idlePhase * 1.5 + i * 0.4);
+            }
+            const r2 = baseR + val * (Math.min(w, h) * 0.22);
+            const x1 = cx + Math.cos(ang) * baseR;
+            const y1 = cy + Math.sin(ang) * baseR;
+            const x2 = cx + Math.cos(ang) * r2;
+            const y2 = cy + Math.sin(ang) * r2;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+          }
+
+          ctx.beginPath();
+          ctx.arc(cx, cy, baseR * 0.86, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      }
+
+      // --- Import Local Audio Files ---
+      function handleImportFiles(fileList) {
+        const files = Array.from(fileList || []).filter(f =>
+          f.type.startsWith('audio/') || /\.(flac|wav|mp3|m4a|ogg|aac)$/i.test(f.name)
+        );
+        if (!files.length) {
+          showToast('Vui lòng chọn tệp âm thanh hợp lệ (FLAC, WAV, MP3, M4A, OGG).');
+          return;
+        }
+
+        let firstNewIdx = -1;
+        files.forEach(file => {
+          const extMatch = file.name.match(/\.([a-zA-Z0-9]+)$/);
+          const ext = extMatch ? extMatch[1].toUpperCase() : 'AUDIO';
+          const cleanName = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ');
+          const url = URL.createObjectURL(file);
+
+          const track = {
+            id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            title: cleanName,
+            artist: 'Tệp trên thiết bị',
+            album: `${(file.size / (1024 * 1024)).toFixed(1)} MB • Lossless DSP`,
+            genre: ext,
+            format: ext,
+            duration: 0,
+            cover: DEFAULT_LOCAL_COVER,
+            isLocal: true,
+            url,
+            lyrics: []
+          };
+
+          if (firstNewIdx === -1) firstNewIdx = state.tracks.length;
+          state.tracks.push(track);
+        });
+
+        renderPlaylist();
+        showToast(`Đã thêm ${files.length} bài hát từ máy!`);
+        if (firstNewIdx !== -1) loadTrack(firstNewIdx, true);
+      }
+
+      // --- Signal Path Modal ---
+      function openSignalModal() {
+        const track = getCurrentTrack();
+        const rate = audioCtx ? `${(audioCtx.sampleRate / 1000).toFixed(1)} kHz` : '48.0 kHz (chờ phát)';
+        const steps = [
+          { icon: 'file-audio', color: 'text-amber-300', label: 'Nguồn âm thanh', val: track.isLocal ? `Tệp cục bộ (${track.format})` : 'Aura Procedural Hi-Fi Synth' },
+          { icon: 'sliders-horizontal', color: 'text-sky-300', label: 'Bộ chỉnh âm 10-Band EQ', val: state.eqEnabled ? (state.eqPreset === 'custom' ? 'Tùy chỉnh' : EQ_PRESETS[state.eqPreset].name) : 'Bỏ qua (Bypass)' },
+          { icon: 'waves', color: 'text-purple-300', label: 'Low-Shelf Bass Boost', val: `+${state.bassBoost} dB @ 85 Hz` },
+          { icon: 'headphones', color: 'text-emerald-300', label: 'Stereo Panner', val: Math.abs(state.balance) < 0.04 ? 'Cân bằng 50/50' : (state.balance < 0 ? `Lệch Trái ${Math.round(Math.abs(state.balance)*100)}%` : `Lệch Phải ${Math.round(state.balance*100)}%`) },
+          { icon: 'shield-check', color: 'text-amber-300', label: 'Dynamics Limiter', val: state.limiterOn ? 'Đang bảo vệ đỉnh tín hiệu' : 'Đã tắt' },
+          { icon: 'speaker', color: 'text-sky-300', label: 'Đầu ra thiết bị', val: `${rate} • 32-bit Float • Stereo` }
+        ];
+
+        document.getElementById('signal-path-list').innerHTML = steps.map(s => `
+          <div class="flex items-center gap-3 p-3 rounded-2xl bg-white/[0.04] border border-white/[0.07]">
+            <div class="w-8 h-8 rounded-xl bg-white/5 flex items-center justify-center ${s.color} shrink-0">
+              <i data-lucide="${s.icon}" class="w-4 h-4"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-[11px] text-zinc-400">${s.label}</p>
+              <p class="text-xs font-semibold text-white truncate">${s.val}</p>
+            </div>
+          </div>
+        `).join('');
+
+        const modal = document.getElementById('signal-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      // --- Sleep Timer ---
+      function setSleepTimer(minutes) {
+        if (sleepInterval) {
+          clearInterval(sleepInterval);
+          sleepInterval = null;
+        }
+        state.sleepMinutes = minutes;
+        const label = document.getElementById('sleep-timer-label');
+        const status = document.getElementById('sleep-modal-status');
+
+        if (minutes <= 0) {
+          label.textContent = 'Hẹn giờ';
+          status.textContent = 'Hiện chưa đặt hẹn giờ.';
+          showToast('Đã tắt hẹn giờ ngủ');
+          return;
+        }
+
+        state.sleepEndTime = Date.now() + minutes * 60 * 1000;
+        const update = () => {
+          const leftMs = state.sleepEndTime - Date.now();
+          if (leftMs <= 0) {
+            clearInterval(sleepInterval);
+            sleepInterval = null;
+            pauseCurrent();
+            label.textContent = 'Hẹn giờ';
+            status.textContent = 'Đã tự động tạm dừng nhạc.';
+            showToast('Hết giờ hẹn — Đã tạm dừng nhạc');
+            return;
+          }
+          const m = Math.floor(leftMs / 60000);
+          const s = Math.floor((leftMs % 60000) / 1000);
+          const txt = `${m}:${s < 10 ? '0' : ''}${s}`;
+          label.textContent = txt;
+          status.textContent = `Sẽ tự động tắt sau ${txt}.`;
+        };
+        update();
+        sleepInterval = setInterval(update, 1000);
+        showToast(`Đã hẹn giờ tắt sau ${minutes} phút`);
+      }
+
+      // --- Tab Switching ---
+      function switchTab(tab) {
+        state.activeTab = tab;
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.tab === tab);
+        });
+        document.getElementById('panel-player').classList.toggle('hidden', tab !== 'player');
+        document.getElementById('panel-eq').classList.toggle('hidden', tab !== 'eq');
+        document.getElementById('panel-lyrics').classList.toggle('hidden', tab !== 'lyrics');
+        if (tab === 'player') resizeCanvas();
+      }
+
+      // --- Event Bindings ---
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('btn-quick-eq').addEventListener('click', () => switchTab('eq'));
+
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.filter = btn.dataset.filter;
+          document.querySelectorAll('.filter-btn').forEach(b => {
+            const act = b === btn;
+            b.classList.toggle('bg-amber-400', act);
+            b.classList.toggle('text-zinc-950', act);
+            b.classList.toggle('text-zinc-300', !act);
+          });
+          renderPlaylist();
+        });
+      });
+
+      function onSearch(val) {
+        state.search = val;
+        document.getElementById('search-input').value = val;
+        document.getElementById('search-input-mobile').value = val;
+        renderPlaylist();
+      }
+      document.getElementById('search-input').addEventListener('input', e => onSearch(e.target.value));
+      document.getElementById('search-input-mobile').addEventListener('input', e => onSearch(e.target.value));
+
+      // Playback buttons
+      document.getElementById('btn-play').addEventListener('click', togglePlay);
+      document.getElementById('btn-main-play').addEventListener('click', togglePlay);
+      document.getElementById('btn-prev').addEventListener('click', prevTrack);
+      document.getElementById('btn-next').addEventListener('click', () => nextTrack(false));
+
+      document.getElementById('btn-main-fav').addEventListener('click', () => toggleFavorite(getCurrentTrack().id));
+      document.getElementById('btn-bar-fav').addEventListener('click', () => toggleFavorite(getCurrentTrack().id));
+
+      document.getElementById('btn-shuffle').addEventListener('click', (e) => {
+        state.shuffle = !state.shuffle;
+        e.currentTarget.classList.toggle('text-amber-400', state.shuffle);
+        e.currentTarget.classList.toggle('text-zinc-400', !state.shuffle);
+        showToast(state.shuffle ? 'Bật phát ngẫu nhiên' : 'Tắt phát ngẫu nhiên');
+      });
+
+      document.getElementById('btn-repeat').addEventListener('click', (e) => {
+        const order = ['all', 'one', 'off'];
+        state.repeat = order[(order.indexOf(state.repeat) + 1) % order.length];
+        const btn = e.currentTarget;
+        const dot = document.getElementById('repeat-one-dot');
+        btn.classList.toggle('text-amber-400', state.repeat !== 'off');
+        btn.classList.toggle('text-zinc-400', state.repeat === 'off');
+        dot.classList.toggle('hidden', state.repeat !== 'one');
+        const map = { all: 'Lặp lại danh sách', one: 'Lặp lại 1 bài', off: 'Tắt lặp lại' };
+        showToast(map[state.repeat]);
+      });
+
+      const SPEEDS = [0.75, 1.0, 1.25, 1.5, 2.0];
+      document.getElementById('btn-speed').addEventListener('click', (e) => {
+        const idx = SPEEDS.indexOf(state.speed);
+        state.speed = SPEEDS[(idx + 1) % SPEEDS.length];
+        e.currentTarget.textContent = `${state.speed.toFixed(state.speed % 1 === 0 ? 1 : 2)}x`;
+        localAudio.playbackRate = state.speed;
+        const track = getCurrentTrack();
+        if (state.isPlaying && !track.isLocal) startSynthLoop(track);
+        showToast(`Tốc độ phát: ${state.speed}x`);
+      });
+
+      // Seek slider
+      const seekSlider = document.getElementById('seek-slider');
+      seekSlider.addEventListener('input', () => {
+        isSeeking = true;
+        const pct = Number(seekSlider.value);
+        const dur = getDuration();
+        document.getElementById('time-current').textContent = formatTime((pct / 100) * dur);
+        seekSlider.style.background = `linear-gradient(to right, #f5b74c ${pct}%, rgba(255,255,255,0.14) ${pct}%)`;
+      });
+      seekSlider.addEventListener('change', () => {
+        const pct = Number(seekSlider.value);
+        seekTo((pct / 100) * getDuration());
+        isSeeking = false;
+      });
+
+      // Volume & Mute
+      const volSlider = document.getElementById('volume-slider');
+      volSlider.value = state.volume;
+      function updateVolumeUI() {
+        const v = state.muted ? 0 : state.volume;
+        volSlider.value = v;
+        volSlider.style.background = `linear-gradient(to right, #f5b74c ${v * 100}%, rgba(255,255,255,0.14) ${v * 100}%)`;
+        const icon = v === 0 ? 'volume-x' : v < 0.5 ? 'volume-1' : 'volume-2';
+        document.getElementById('btn-mute').innerHTML = `<i data-lucide="${icon}" class="w-4 h-4"></i>`;
+        if (window.lucide) lucide.createIcons();
+        if (masterGain && audioCtx) masterGain.gain.setTargetAtTime(v, audioCtx.currentTime, 0.02);
+      }
+
+      volSlider.addEventListener('input', () => {
+        state.volume = Number(volSlider.value);
+        state.muted = state.volume === 0;
+        savePrefs();
+        updateVolumeUI();
+      });
+
+      document.getElementById('btn-mute').addEventListener('click', () => {
+        if (state.muted) {
+          state.muted = false;
+          state.volume = state.prevVolume || 0.7;
+        } else {
+          state.prevVolume = state.volume;
+          state.muted = true;
+        }
+        updateVolumeUI();
+      });
+
+      // Visualizer mode switcher
+      document.querySelectorAll('.viz-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.vizMode = btn.dataset.viz;
+          savePrefs();
+          document.querySelectorAll('.viz-mode-btn').forEach(b => {
+            const act = b.dataset.viz === state.vizMode;
+            b.classList.toggle('bg-amber-400', act);
+            b.classList.toggle('text-zinc-950', act);
+            b.classList.toggle('text-zinc-300', !act);
+          });
+        });
+      });
+
+      // EQ controls
+      document.getElementById('btn-eq-toggle').addEventListener('click', () => {
+        state.eqEnabled = !state.eqEnabled;
+        applyEqSettings();
+        savePrefs();
+        renderEqUI();
+      });
+
+      document.getElementById('btn-eq-reset').addEventListener('click', () => {
+        state.eqPreset = 'flat';
+        state.eqGains = [...EQ_PRESETS.flat.gains];
+        state.bassBoost = 0;
+        state.balance = 0;
+        state.eqEnabled = true;
+        if (bassFilter && audioCtx) bassFilter.gain.setTargetAtTime(0, audioCtx.currentTime, 0.03);
+        if (pannerNode && audioCtx) pannerNode.pan.setTargetAtTime(0, audioCtx.currentTime, 0.03);
+        applyEqSettings();
+        savePrefs();
+        renderEqUI();
+        showToast('Đã đặt lại EQ về mặc định');
+      });
+
+      document.getElementById('bass-boost-slider').addEventListener('input', (e) => {
+        state.bassBoost = Number(e.target.value);
+        document.getElementById('bass-boost-val').textContent = `${state.bassBoost} dB`;
+        if (bassFilter && audioCtx) bassFilter.gain.setTargetAtTime(state.bassBoost, audioCtx.currentTime, 0.03);
+        savePrefs();
+      });
+
+      document.getElementById('balance-slider').addEventListener('input', (e) => {
+        state.balance = Number(e.target.value);
+        updateBalanceLabel();
+        if (pannerNode && audioCtx) pannerNode.pan.setTargetAtTime(state.balance, audioCtx.currentTime, 0.03);
+        savePrefs();
+      });
+
+      document.getElementById('btn-limiter-toggle').addEventListener('click', () => {
+        state.limiterOn = !state.limiterOn;
+        applyLimiterSettings();
+        updateLimiterUI();
+        savePrefs();
+        showToast(state.limiterOn ? 'Đã bật Limiter bảo vệ' : 'Đã tắt Limiter');
+      });
+
+      // Import buttons
+      const fileInput = document.getElementById('file-input');
+      document.getElementById('btn-import').addEventListener('click', () => fileInput.click());
+      document.getElementById('btn-dropzone-trigger').addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (e) => {
+        handleImportFiles(e.target.files);
+        fileInput.value = '';
+      });
+
+      // Drag and drop on window
+      const dropOverlay = document.getElementById('drop-overlay');
+      let dragDepth = 0;
+      window.addEventListener('dragenter', (e) => {
+        if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) {
+          dragDepth++;
+          dropOverlay.classList.add('active');
+        }
+      });
+      window.addEventListener('dragleave', () => {
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) dropOverlay.classList.remove('active');
+      });
+      window.addEventListener('dragover', (e) => e.preventDefault());
+      window.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragDepth = 0;
+        dropOverlay.classList.remove('active');
+        if (e.dataTransfer && e.dataTransfer.files.length) {
+          handleImportFiles(e.dataTransfer.files);
+        }
+      });
+
+      // Modals
+      document.getElementById('btn-signal-path').addEventListener('click', openSignalModal);
+      const closeSignal = () => {
+        const m = document.getElementById('signal-modal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      };
+      document.getElementById('btn-close-signal').addEventListener('click', closeSignal);
+      document.getElementById('btn-close-signal-2').addEventListener('click', closeSignal);
+      document.getElementById('signal-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'signal-modal') closeSignal();
+      });
+
+      document.getElementById('btn-sleep-timer').addEventListener('click', () => {
+        const m = document.getElementById('sleep-modal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      });
+      const closeSleep = () => {
+        const m = document.getElementById('sleep-modal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      };
+      document.getElementById('btn-close-sleep').addEventListener('click', closeSleep);
+      document.getElementById('sleep-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'sleep-modal') closeSleep();
+      });
+      document.querySelectorAll('.sleep-opt').forEach(btn => {
+        btn.addEventListener('click', () => {
+          setSleepTimer(Number(btn.dataset.sleep));
+          closeSleep();
+        });
+      });
+
+      // Keyboard Shortcuts
+      window.addEventListener('keydown', (e) => {
+        if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          togglePlay();
+        } else if (e.code === 'ArrowRight') {
+          e.preventDefault();
+          seekTo(getCurrentTime() + 5);
+        } else if (e.code === 'ArrowLeft') {
+          e.preventDefault();
+          seekTo(getCurrentTime() - 5);
+        } else if (e.code === 'ArrowUp') {
+          e.preventDefault();
+          state.muted = false;
+          state.volume = Math.min(1, +(state.volume + 0.05).toFixed(2));
+          updateVolumeUI();
+          savePrefs();
+        } else if (e.code === 'ArrowDown') {
+          e.preventDefault();
+          state.volume = Math.max(0, +(state.volume - 0.05).toFixed(2));
+          state.muted = state.volume === 0;
+          updateVolumeUI();
+          savePrefs();
+        } else if (e.key.toLowerCase() === 'm') {
+          document.getElementById('btn-mute').click();
+        } else if (e.key.toLowerCase() === 'n') {
+          nextTrack(false);
+        } else if (e.key.toLowerCase() === 'p') {
+          prevTrack();
+        }
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+
+
+      // --- PWA Service Worker & Install Prompt ---
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      let deferredInstallPrompt = null;
+      const installBtn = document.getElementById('btn-install-app');
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (installBtn) {
+          installBtn.classList.remove('hidden');
+          installBtn.classList.add('flex');
+        }
+      });
+      if (installBtn) {
+        installBtn.addEventListener('click', async () => {
+          if (!deferredInstallPrompt) return;
+          deferredInstallPrompt.prompt();
+          const { outcome } = await deferredInstallPrompt.userChoice;
+          if (outcome === 'accepted') {
+            showToast('Đang cài đặt Aura Hi-Fi vào thiết bị...');
+          }
+          deferredInstallPrompt = null;
+          installBtn.classList.add('hidden');
+          installBtn.classList.remove('flex');
+        });
+      }
+
+      // --- Media Session API (Lock Screen & Notification Controls) ---
+      function updateMediaSession() {
+        if (!('mediaSession' in navigator)) return;
+        const track = getCurrentTrack();
+        if (!track) return;
+        try {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: track.title,
+            artist: track.artist,
+            album: track.album,
+            artwork: [
+              { src: track.isLocal ? './icons/icon-512.png' : track.cover, sizes: '512x512', type: track.isLocal ? 'image/png' : 'image/jpeg' }
+            ]
+          });
+          navigator.mediaSession.playbackState = state.isPlaying ? 'playing' : 'paused';
+        } catch (e) {}
+      }
+
+      if ('mediaSession' in navigator) {
+        try {
+          navigator.mediaSession.setActionHandler('play', () => playCurrent());
+          navigator.mediaSession.setActionHandler('pause', () => pauseCurrent());
+          navigator.mediaSession.setActionHandler('previoustrack', () => prevTrack());
+          navigator.mediaSession.setActionHandler('nexttrack', () => nextTrack(false));
+          navigator.mediaSession.setActionHandler('seekbackward', () => seekTo(getCurrentTime() - 10));
+          navigator.mediaSession.setActionHandler('seekforward', () => seekTo(getCurrentTime() + 10));
+        } catch (e) {}
+      }
+
+      const _origUpdateNowPlaying = updateNowPlayingUI;
+      updateNowPlayingUI = function () {
+        _origUpdateNowPlaying();
+        updateMediaSession();
+      };
+      const _origUpdatePlayButtons = updatePlayButtons;
+      updatePlayButtons = function () {
+        _origUpdatePlayButtons();
+        updateMediaSession();
+      };
+
+      // --- Init ---
+      renderEqUI();
+      updateVolumeUI();
+      loadTrack(0, false);
+
+      // Sync saved visualizer button
+      document.querySelectorAll('.viz-mode-btn').forEach(b => {
+        const act = b.dataset.viz === state.vizMode;
+        b.classList.toggle('bg-amber-400', act);
+        b.classList.toggle('text-zinc-950', act);
+        b.classList.toggle('text-zinc-300', !act);
+      });
+
+      resizeCanvas();
+      drawVisualizer();
+      if (window.lucide) lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
